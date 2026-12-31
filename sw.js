@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weighttrack-v7';
+const CACHE_NAME = 'weighttrack-v9';
 const ASSETS = [
     './',
     './index.html',
