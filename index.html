@@ -680,6 +680,219 @@
             margin-top: 1px;
             line-height: 1.1;
         }
+
+        /* ===== 年度报告（沉浸式） ===== */
+        .report-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #FF9500, #FF6A00);
+            border-radius: 14px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(255, 120, 0, 0.25);
+        }
+        .report-entry:active { opacity: 0.85; transform: scale(0.99); }
+        .report-entry .label { font-size: 15px; font-weight: 700; }
+        .report-entry .desc { font-size: 12px; margin-top: 2px; opacity: 0.85; }
+        .report-entry .arrow { font-size: 18px; opacity: 0.9; }
+
+        .report-story {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            background: #07070b;
+            display: none;
+            overflow-y: auto;
+            scroll-snap-type: y mandatory;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+        }
+        .report-story.show { display: block; }
+        .report-story::-webkit-scrollbar { display: none; }
+
+        .report-topbar {
+            position: fixed;
+            top: calc(10px + var(--safe-top));
+            left: 0; right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            z-index: 310;
+            pointer-events: none;
+        }
+        .report-close {
+            width: 36px; height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+        }
+        .report-slide {
+            height: 100vh;
+            height: 100dvh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: calc(56px + var(--safe-top)) 28px calc(48px + var(--safe-bottom));
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+            box-sizing: border-box;
+        }
+        .report-slide::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--glow);
+            pointer-events: none;
+        }
+        .rs1 { --glow: radial-gradient(120% 80% at 50% 0%, rgba(255,149,0,0.42), rgba(7,7,11,0) 62%), linear-gradient(170deg, #1a1206, #07070b 62%); }
+        .rs2 { --glow: radial-gradient(110% 70% at 50% 30%, rgba(255,90,40,0.34), rgba(7,7,11,0) 60%), linear-gradient(180deg, #180a06, #07070b); }
+        .rs3 { --glow: radial-gradient(110% 70% at 50% 25%, rgba(0,200,190,0.3), rgba(7,7,11,0) 62%), linear-gradient(180deg, #061514, #07070b); }
+        .rs4 { --glow: radial-gradient(110% 70% at 50% 25%, rgba(80,130,255,0.3), rgba(7,7,11,0) 62%), linear-gradient(180deg, #070d1c, #07070b); }
+        .rs5 { --glow: radial-gradient(110% 70% at 50% 25%, rgba(60,200,120,0.28), rgba(7,7,11,0) 62%), linear-gradient(180deg, #06140d, #07070b); }
+        .rs6 { --glow: radial-gradient(120% 80% at 50% 0%, rgba(255,149,0,0.4), rgba(7,7,11,0) 60%), linear-gradient(175deg, #1a1206, #07070b 60%); }
+
+        .rs-kicker {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.55);
+            margin-bottom: 10px;
+        }
+        .rs-label { font-size: 16px; color: rgba(255,255,255,0.72); margin-bottom: 8px; }
+        .rs-hero {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+            color: rgba(255,255,255,0.55);
+        }
+        .rs-bignum {
+            font-size: 88px;
+            font-weight: 800;
+            letter-spacing: -4px;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .rs-bignum .u { font-size: 26px; font-weight: 600; letter-spacing: 0; opacity: 0.6; margin-left: 6px; }
+        .rs-sub { font-size: 15px; color: rgba(255,255,255,0.6); margin-top: 14px; line-height: 1.6; }
+
+        .rs-x {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .report-slide.in .rs-x { opacity: 1; transform: none; }
+        .rs-d1 { transition-delay: 0.1s; }
+        .rs-d2 { transition-delay: 0.22s; }
+        .rs-d3 { transition-delay: 0.34s; }
+        .rs-d4 { transition-delay: 0.46s; }
+
+        .rs-hint {
+            position: absolute;
+            bottom: calc(28px + var(--safe-bottom));
+            left: 0; right: 0;
+            text-align: center;
+            font-size: 12px;
+            color: rgba(255,255,255,0.45);
+            animation: rsFloat 1.8s ease-in-out infinite;
+        }
+        @keyframes rsFloat { 0%,100% { transform: translateY(0); opacity: 0.45; } 50% { transform: translateY(-6px); opacity: 0.8; } }
+
+        .report-dots { display: flex; gap: 6px; align-items: center; pointer-events: none; }
+        .report-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.28);
+            transition: all 0.25s;
+        }
+        .report-dot.active { width: 18px; border-radius: 3px; background: #fff; }
+
+        .rs-play-pause {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-top: 26px;
+        }
+        .rs-pp-item { flex: 1; }
+        .rs-pp-item .k { font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+        .rs-pp-item .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .rs-pp-item .v .u { font-size: 13px; font-weight: 400; opacity: 0.55; margin-left: 3px; }
+        .rs-pp-line { width: 1px; height: 40px; background: rgba(255,255,255,0.12); }
+
+        .rs-bars { display: flex; align-items: flex-end; gap: 6px; height: 36vh; margin-top: 8px; }
+        .rs-bar-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+        .rs-bar {
+            width: 100%;
+            border-radius: 6px 6px 2px 2px;
+            background: linear-gradient(180deg, #6aa8ff, #2f6df6);
+            transform-origin: bottom;
+            transform: scaleY(0);
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .report-slide.in .rs-bar { transform: scaleY(1); }
+        .rs-bar.empty { background: rgba(255,255,255,0.1); }
+        .rs-bar-labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 10px; font-size: 10px; color: rgba(255,255,255,0.4); text-align: center; }
+
+        .rs-heat { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 20px; }
+        .rs-heat-cell {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.08);
+        }
+        .rs-heat-cell.on { background: #34d17a; box-shadow: 0 0 10px rgba(52,209,122,0.35); }
+
+        .rs-final-actions { margin-top: 30px; display: flex; flex-direction: column; gap: 12px; }
+        .rs-btn-share {
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #FFB340, #FF7A00);
+            color: #1a0d00;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(255, 140, 0, 0.35);
+        }
+        .rs-btn-share:active { opacity: 0.88; }
+        .rs-btn-ghost {
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 16px;
+            background: rgba(255,255,255,0.04);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .rs-btn-ghost:active { background: rgba(255,255,255,0.12); }
+
+        .rs-year-pills { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+        .rs-year-pill {
+            padding: 6px 16px;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.75);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .rs-year-pill.active { background: #FF9500; border-color: #FF9500; color: #1a0d00; }
     </style>
 </head>
 <body>
@@ -787,6 +1000,15 @@
 
 <div class="toast" id="toast"></div>
 <input type="file" id="import-file-input" accept=".json" style="display:none" onchange="handleImportFile(event)">
+
+<!-- 年度报告沉浸式浮层 -->
+<div class="report-story" id="report-story">
+    <div class="report-topbar">
+        <button class="report-close" onclick="closeReport()">✕</button>
+        <div class="report-dots" id="report-dots"></div>
+    </div>
+    <div id="report-slides"></div>
+</div>
 
 <script src="app.js"></script>
 </body>
