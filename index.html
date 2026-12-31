@@ -699,11 +699,12 @@
         .report-entry .desc { font-size: 12px; margin-top: 2px; opacity: 0.85; }
         .report-entry .arrow { font-size: 18px; opacity: 0.9; }
 
+        /* ===== 年度报告（v2 彩色渐变） ===== */
         .report-story {
             position: fixed;
             inset: 0;
             z-index: 300;
-            background: #07070b;
+            background: #0a0a0f;
             display: none;
             overflow-y: auto;
             scroll-snap-type: y mandatory;
@@ -716,7 +717,7 @@
 
         .report-topbar {
             position: fixed;
-            top: calc(10px + var(--safe-top));
+            top: calc(12px + var(--safe-top));
             left: 0; right: 0;
             display: flex;
             align-items: center;
@@ -726,17 +727,33 @@
             pointer-events: none;
         }
         .report-close {
-            width: 36px; height: 36px;
+            width: 34px; height: 34px;
             border: none;
             border-radius: 50%;
-            background: rgba(255,255,255,0.14);
+            background: rgba(0,0,0,0.24);
             color: #fff;
-            font-size: 15px;
+            font-size: 14px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
             pointer-events: auto;
+            -webkit-backdrop-filter: blur(10px);
             backdrop-filter: blur(10px);
         }
+        .report-close:active { background: rgba(0,0,0,0.4); }
+        .report-dots { display: flex; gap: 5px; align-items: center; }
+        .report-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.45);
+            transition: all 0.28s;
+        }
+        .report-dot.active { width: 18px; border-radius: 3px; background: #fff; }
+
         .report-slide {
+            position: relative;
             height: 100vh;
             height: 100dvh;
             scroll-snap-align: start;
@@ -744,155 +761,381 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding: calc(56px + var(--safe-top)) 28px calc(48px + var(--safe-bottom));
-            position: relative;
+            padding: calc(64px + var(--safe-top)) 26px calc(58px + var(--safe-bottom));
             overflow: hidden;
-            color: #fff;
             box-sizing: border-box;
+            color: #fff;
         }
-        .report-slide::before {
+        .report-slide::before, .report-slide::after {
             content: '';
             position: absolute;
-            inset: 0;
-            background: var(--glow);
+            border-radius: 50%;
             pointer-events: none;
         }
-        .rs1 { --glow: radial-gradient(120% 80% at 50% 0%, rgba(255,149,0,0.42), rgba(7,7,11,0) 62%), linear-gradient(170deg, #1a1206, #07070b 62%); }
-        .rs2 { --glow: radial-gradient(110% 70% at 50% 30%, rgba(255,90,40,0.34), rgba(7,7,11,0) 60%), linear-gradient(180deg, #180a06, #07070b); }
-        .rs3 { --glow: radial-gradient(110% 70% at 50% 25%, rgba(0,200,190,0.3), rgba(7,7,11,0) 62%), linear-gradient(180deg, #061514, #07070b); }
-        .rs4 { --glow: radial-gradient(110% 70% at 50% 25%, rgba(80,130,255,0.3), rgba(7,7,11,0) 62%), linear-gradient(180deg, #070d1c, #07070b); }
-        .rs5 { --glow: radial-gradient(110% 70% at 50% 25%, rgba(60,200,120,0.28), rgba(7,7,11,0) 62%), linear-gradient(180deg, #06140d, #07070b); }
-        .rs6 { --glow: radial-gradient(120% 80% at 50% 0%, rgba(255,149,0,0.4), rgba(7,7,11,0) 60%), linear-gradient(175deg, #1a1206, #07070b 60%); }
+        .report-slide::before {
+            width: 78vw; height: 78vw;
+            top: -32vw; right: -30vw;
+            background: rgba(255,255,255,0.10);
+        }
+        .report-slide::after {
+            width: 62vw; height: 62vw;
+            bottom: -30vw; left: -26vw;
+            background: rgba(255,255,255,0.07);
+        }
+        .rs1 { background: linear-gradient(160deg, #FFB340 0%, #FF8A00 40%, #FF375F 100%); }
+        .rs2 { background: linear-gradient(160deg, #6E5BFF 0%, #A855F7 55%, #EC4899 100%); }
+        .rs3 { background: linear-gradient(160deg, #0A84FF 0%, #00C7FF 100%); }
+        .rs4 { background: linear-gradient(160deg, #00C2A8 0%, #0A84FF 100%); }
+        .rs5 { background: linear-gradient(160deg, #34C759 0%, #00C2A8 100%); }
+        .rs6 { background: linear-gradient(160deg, #17171F 0%, #24243A 100%); }
+
+        .rs-x { opacity: 1; position: relative; z-index: 1; }
+        .report-slide.in .rs-x { animation: rsRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .report-slide.in .rs-d1 { animation-delay: 0.06s; }
+        .report-slide.in .rs-d2 { animation-delay: 0.16s; }
+        .report-slide.in .rs-d3 { animation-delay: 0.26s; }
+        .report-slide.in .rs-d4 { animation-delay: 0.36s; }
+        @keyframes rsRise {
+            from { opacity: 0; transform: translateY(22px); }
+            to { opacity: 1; transform: none; }
+        }
 
         .rs-kicker {
-            font-size: 13px;
-            font-weight: 600;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: rgba(255,255,255,0.55);
-            margin-bottom: 10px;
-        }
-        .rs-label { font-size: 16px; color: rgba(255,255,255,0.72); margin-bottom: 8px; }
-        .rs-hero {
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 700;
-            letter-spacing: 0.5px;
+            letter-spacing: 2.4px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.75);
             margin-bottom: 14px;
-            color: rgba(255,255,255,0.55);
+            position: relative;
+            z-index: 1;
         }
         .rs-bignum {
-            font-size: 88px;
+            font-size: clamp(80px, 24vw, 124px);
             font-weight: 800;
-            letter-spacing: -4px;
-            line-height: 1;
+            letter-spacing: -0.05em;
+            line-height: 0.95;
             font-variant-numeric: tabular-nums;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 10px 40px rgba(0,0,0,0.18);
         }
-        .rs-bignum .u { font-size: 26px; font-weight: 600; letter-spacing: 0; opacity: 0.6; margin-left: 6px; }
-        .rs-sub { font-size: 15px; color: rgba(255,255,255,0.6); margin-top: 14px; line-height: 1.6; }
-
-        .rs-x {
-            opacity: 0;
-            transform: translateY(22px);
-            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        .rs-bignum .u { font-size: 0.28em; font-weight: 700; letter-spacing: 0; opacity: 0.8; margin-left: 0.2em; }
+        .rs-sub {
+            font-size: 15px;
+            color: rgba(255,255,255,0.85);
+            margin-top: 16px;
+            line-height: 1.65;
+            position: relative;
+            z-index: 1;
         }
-        .report-slide.in .rs-x { opacity: 1; transform: none; }
-        .rs-d1 { transition-delay: 0.1s; }
-        .rs-d2 { transition-delay: 0.22s; }
-        .rs-d3 { transition-delay: 0.34s; }
-        .rs-d4 { transition-delay: 0.46s; }
+        .rs-sub b { color: #fff; font-weight: 700; }
 
-        .rs-hint {
-            position: absolute;
-            bottom: calc(28px + var(--safe-bottom));
-            left: 0; right: 0;
-            text-align: center;
+        .rs-cover-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.22);
             font-size: 12px;
-            color: rgba(255,255,255,0.45);
-            animation: rsFloat 1.8s ease-in-out infinite;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: #fff;
+            margin-bottom: 20px;
         }
-        @keyframes rsFloat { 0%,100% { transform: translateY(0); opacity: 0.45; } 50% { transform: translateY(-6px); opacity: 0.8; } }
-
-        .report-dots { display: flex; gap: 6px; align-items: center; pointer-events: none; }
-        .report-dot {
-            width: 6px; height: 6px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.28);
-            transition: all 0.25s;
+        .rs-cover-year {
+            font-size: clamp(104px, 32vw, 168px);
+            font-weight: 800;
+            letter-spacing: -0.06em;
+            line-height: 0.9;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 12px 50px rgba(180,40,0,0.28);
         }
-        .report-dot.active { width: 18px; border-radius: 3px; background: #fff; }
+        .rs-cover-desc {
+            font-size: 16px;
+            color: rgba(255,255,255,0.9);
+            margin-top: 22px;
+            line-height: 1.7;
+            position: relative;
+            z-index: 1;
+        }
+        .rs-cover-desc b { color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-        .rs-play-pause {
-            display: flex;
+        .rs-cover-range {
+            font-size: 13px;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.82);
+            margin-top: 14px;
+            font-variant-numeric: tabular-nums;
+            position: relative;
+            z-index: 1;
+        }
+        .rs-headline {
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.35;
+            letter-spacing: -0.5px;
+            margin-top: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .rs-index {
+            position: absolute;
+            bottom: calc(26px + var(--safe-bottom));
+            left: 26px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.55);
+            font-variant-numeric: tabular-nums;
+            z-index: 1;
+        }
+        .rs-bar.hi { box-shadow: 0 0 22px rgba(255,255,255,0.55); }
+        .rs-bar-tag {
+            position: relative;
+            align-self: center;
+            margin-bottom: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #fff;
+            background: rgba(0,0,0,0.22);
+            padding: 2px 8px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .rs-pill {
+            display: inline-flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            margin-top: 26px;
+            gap: 6px;
+            margin-top: 20px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.22);
+            font-size: 15px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            position: relative;
+            z-index: 1;
         }
-        .rs-pp-item { flex: 1; }
-        .rs-pp-item .k { font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
-        .rs-pp-item .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .rs-pp-item .v .u { font-size: 13px; font-weight: 400; opacity: 0.55; margin-left: 3px; }
-        .rs-pp-line { width: 1px; height: 40px; background: rgba(255,255,255,0.12); }
 
-        .rs-bars { display: flex; align-items: flex-end; gap: 6px; height: 36vh; margin-top: 8px; }
+        .rs-stats {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            position: relative;
+            z-index: 1;
+        }
+        .rs-stat {
+            flex: 1;
+            text-align: center;
+            background: rgba(255,255,255,0.18);
+            border-radius: 18px;
+            padding: 16px 8px;
+        }
+        .rs-stat .k { font-size: 12px; color: rgba(255,255,255,0.8); margin-bottom: 8px; }
+        .rs-stat .v { font-size: clamp(24px, 7vw, 31px); font-weight: 800; font-variant-numeric: tabular-nums; }
+        .rs-stat .v .u { font-size: 12px; font-weight: 600; opacity: 0.72; margin-left: 3px; }
+
+        .rs-range {
+            position: relative;
+            height: 7px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.28);
+            position: relative;
+            z-index: 1;
+        }
+        .rs-range-fill {
+            position: absolute;
+            top: 0; bottom: 0;
+            border-radius: 4px;
+            background: #fff;
+            box-shadow: 0 0 16px rgba(255,255,255,0.55);
+        }
+        .rs-range-dot {
+            position: absolute;
+            top: 50%;
+            width: 15px; height: 15px;
+            margin-left: -7.5px;
+            border-radius: 50%;
+            background: #fff;
+            transform: translateY(-50%);
+            box-shadow: 0 0 0 4px rgba(255,255,255,0.28), 0 4px 12px rgba(0,0,0,0.18);
+        }
+        .rs-range-cap {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.78);
+            position: relative;
+            z-index: 1;
+        }
+
+        .rs-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            height: 32vh;
+            max-height: 250px;
+            margin-top: 24px;
+            position: relative;
+            z-index: 1;
+        }
         .rs-bar-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
         .rs-bar {
             width: 100%;
-            border-radius: 6px 6px 2px 2px;
-            background: linear-gradient(180deg, #6aa8ff, #2f6df6);
+            border-radius: 7px 7px 3px 3px;
+            background: rgba(255,255,255,0.92);
             transform-origin: bottom;
-            transform: scaleY(0);
-            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .report-slide.in .rs-bar { transform: scaleY(1); }
-        .rs-bar.empty { background: rgba(255,255,255,0.1); }
-        .rs-bar-labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 10px; font-size: 10px; color: rgba(255,255,255,0.4); text-align: center; }
-
-        .rs-heat { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 20px; }
-        .rs-heat-cell {
-            aspect-ratio: 1;
-            border-radius: 6px;
-            background: rgba(255,255,255,0.08);
+        .report-slide.in .rs-bar { animation: rsBar 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
+        @keyframes rsBar {
+            from { transform: scaleY(0); opacity: 0.4; }
+            to { transform: scaleY(1); opacity: 1; }
         }
-        .rs-heat-cell.on { background: #34d17a; box-shadow: 0 0 10px rgba(52,209,122,0.35); }
+        .rs-bar.empty { background: rgba(255,255,255,0.25); }
+        .rs-avgline {
+            position: absolute;
+            left: 0; right: 0;
+            border-top: 1px dashed rgba(255,255,255,0.55);
+            z-index: 2;
+        }
+        .rs-avgline span {
+            position: absolute;
+            right: 0; top: -19px;
+            font-size: 10px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.88);
+            background: rgba(0,0,0,0.18);
+            padding: 2px 7px;
+            border-radius: 8px;
+        }
+        .rs-bar-labels {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 6px;
+            margin-top: 12px;
+            font-size: 10px;
+            color: rgba(255,255,255,0.7);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
 
-        .rs-final-actions { margin-top: 30px; display: flex; flex-direction: column; gap: 12px; }
+        .rs-heat {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 8px;
+            margin-top: 26px;
+            position: relative;
+            z-index: 1;
+        }
+        .rs-heat-cell { aspect-ratio: 1; border-radius: 8px; background: rgba(255,255,255,0.2); }
+        .rs-heat-cell.on { background: #fff; box-shadow: 0 0 14px rgba(255,255,255,0.55); }
+        .rs-heat-nums {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 7px;
+            margin-top: 8px;
+            font-size: 9px;
+            color: rgba(255,255,255,0.6);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        .rs-heat-cap {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.68);
+            position: relative;
+            z-index: 1;
+        }
+
+        .rs-card {
+            margin-top: 26px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.11);
+            padding: 4px 18px;
+            position: relative;
+            z-index: 1;
+        }
+        .rs-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 0;
+            font-size: 14px;
+        }
+        .rs-row + .rs-row { border-top: 1px solid rgba(255,255,255,0.09); }
+        .rs-row .k { color: rgba(255,255,255,0.62); }
+        .rs-row .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .rs-hint {
+            position: absolute;
+            bottom: calc(26px + var(--safe-bottom));
+            left: 0; right: 0;
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.75);
+            animation: rsFloat 1.9s ease-in-out infinite;
+            z-index: 1;
+        }
+        @keyframes rsFloat {
+            0%, 100% { transform: translateY(0); opacity: 0.7; }
+            50% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        .rs-actions {
+            margin-top: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+        }
         .rs-btn-share {
             padding: 16px;
             border: none;
             border-radius: 16px;
-            background: linear-gradient(135deg, #FFB340, #FF7A00);
-            color: #1a0d00;
+            background: #fff;
+            color: #1a1a1a;
             font-size: 16px;
             font-weight: 800;
             cursor: pointer;
-            box-shadow: 0 8px 24px rgba(255, 140, 0, 0.35);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
         }
-        .rs-btn-share:active { opacity: 0.88; }
+        .rs-btn-share:active { transform: scale(0.99); opacity: 0.9; }
         .rs-btn-ghost {
             padding: 14px;
-            border: 1px solid rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.2);
             border-radius: 16px;
-            background: rgba(255,255,255,0.04);
+            background: rgba(255,255,255,0.06);
             color: #fff;
             font-size: 15px;
             font-weight: 600;
             cursor: pointer;
         }
-        .rs-btn-ghost:active { background: rgba(255,255,255,0.12); }
+        .rs-btn-ghost:active { background: rgba(255,255,255,0.14); }
 
-        .rs-year-pills { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+        .rs-year-pills { display: flex; gap: 8px; margin-top: 24px; flex-wrap: wrap; position: relative; z-index: 1; }
         .rs-year-pill {
             padding: 6px 16px;
-            border: 1px solid rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.35);
             border-radius: 14px;
-            background: rgba(255,255,255,0.06);
-            color: rgba(255,255,255,0.75);
+            background: rgba(255,255,255,0.14);
+            color: #fff;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
         }
-        .rs-year-pill.active { background: #FF9500; border-color: #FF9500; color: #1a0d00; }
+        .rs-year-pill.active { background: #fff; border-color: #fff; color: #b34700; }
     </style>
 </head>
 <body>
