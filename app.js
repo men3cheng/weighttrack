@@ -491,7 +491,8 @@ function renderStats() {
 
 // ===== 年度报告 =====
 let reportYear = null;
-let reportObserver = null;
+let reportScrollRaf = 0;
+let reportScrollBound = false;
 
 function getReportYears() {
     const years = new Set();
@@ -551,7 +552,8 @@ function computeReport(year) {
     return {
         year, count: entries.length, recordDays: daySet.size, longest,
         start, end, maxW, minW, avg, change: end - start,
-        monthlyAvg, monthDayCount, bmiStart, bmiEnd
+        monthlyAvg, monthDayCount, bmiStart, bmiEnd,
+        firstDate: entries[0].date, lastDate: entries[entries.length - 1].date
     };
 }
 
@@ -563,11 +565,39 @@ function openReport() {
     story.classList.add('show');
     renderReport();
     story.scrollTop = 0;
+    updateReportActive();
+    bindReportScroll();
 }
 
 function closeReport() {
     document.getElementById('report-story').classList.remove('show');
-    if (reportObserver) { reportObserver.disconnect(); reportObserver = null; }
+}
+
+function bindReportScroll() {
+    if (reportScrollBound) return;
+    reportScrollBound = true;
+    const story = document.getElementById('report-story');
+    story.addEventListener('scroll', () => {
+        if (reportScrollRaf) return;
+        reportScrollRaf = requestAnimationFrame(() => {
+            reportScrollRaf = 0;
+            updateReportActive();
+        });
+    }, { passive: true });
+}
+
+function updateReportActive() {
+    const story = document.getElementById('report-story');
+    const slides = story.querySelectorAll('.report-slide');
+    if (!slides.length) return;
+    const h = slides[0].offsetHeight || story.clientHeight || 1;
+    let idx = Math.round(story.scrollTop / h);
+    idx = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => { if (i <= idx) s.classList.add('in'); });
+    const dots = document.getElementById('report-dots');
+    if (dots) {
+        [...dots.children].forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
 }
 
 function renderReport() {
@@ -579,7 +609,10 @@ function renderReport() {
 
     const ul = getUnitLabel();
     const sign = r.change > 0 ? '+' : (r.change < 0 ? '−' : '');
-    const changeColor = r.change > 0 ? '#ff5a4d' : (r.change < 0 ? '#34d17a' : 'rgba(255,255,255,0.8)');
+    const up = r.change > 0;
+    const flat = r.change === 0;
+    const changeColor = '#ffffff';
+    const pillBg = 'rgba(255,255,255,0.22)';
 
     let pills = '';
     if (years.length > 1) {
@@ -590,14 +623,20 @@ function renderReport() {
 
     const vals = r.monthlyAvg.filter(v => v !== null);
     const mn = Math.min(...vals), mx = Math.max(...vals), range = mx - mn;
+    const maxMonthIdx = r.monthlyAvg.findIndex(v => v === mx);
+    const minMonthIdx = r.monthlyAvg.findIndex(v => v === mn);
     let bars = '';
     r.monthlyAvg.forEach((v, i) => {
         if (v === null) {
-            bars += `<div class="rs-bar-col"><div class="rs-bar empty" style="height:6px;transition-delay:${i * 40}ms"></div></div>`;
+            bars += `<div class="rs-bar-col"><div class="rs-bar empty" style="height:6px;--d:${i * 45}ms"></div></div>`;
             return;
         }
         const pct = range === 0 ? 60 : 15 + ((v - mn) / range) * 85;
-        bars += `<div class="rs-bar-col"><div class="rs-bar" style="height:${pct.toFixed(0)}%;transition-delay:${i * 40}ms"></div></div>`;
+        let tag = '';
+        if (range > 0 && i === maxMonthIdx) tag = `<span class="rs-bar-tag">最高</span>`;
+        else if (range > 0 && i === minMonthIdx) tag = `<span class="rs-bar-tag">最低</span>`;
+        const hi = (range > 0 && (i === maxMonthIdx || i === minMonthIdx)) ? ' hi' : '';
+        bars += `<div class="rs-bar-col">${tag}<div class="rs-bar${hi}" style="height:${pct.toFixed(0)}%;--d:${i * 45}ms"></div></div>`;
     });
     let barLabels = '';
     for (let i = 0; i < 12; i++) barLabels += `<span>${i % 2 === 0 ? (i + 1) + '月' : ''}</span>`;
@@ -610,86 +649,111 @@ function renderReport() {
         heat += `<div class="rs-heat-cell ${on ? 'on' : ''}" ${on ? `style="opacity:${op}"` : ''}></div>`;
     });
 
-    let extra = '';
+    // 起止在全年区间中的位置
+    const span = mx - mn;
+    const posOf = (w) => span === 0 ? 50 : ((w - mn) / span) * 100;
+    const ps = posOf(r.start), pe = posOf(r.end);
+    const segLeft = Math.min(ps, pe), segWidth = Math.max(Math.abs(pe - ps), 4);
+
+    // 封面日期范围
+    const fmtMD = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+    const coverRange = `${fmtMD(r.firstDate)} — ${fmtMD(r.lastDate)}`;
+
+    // 月度趋势的平均线位置（与柱子同一零点）
+    const pctOfVal = (w) => range === 0 ? 60 : 15 + ((w - mn) / range) * 85;
+    const avgLinePct = Math.min(100, Math.max(16, pctOfVal(r.avg)));
+
+    // 热力图月份数字
+    let heatNums = '';
+    for (let i = 0; i < 12; i++) heatNums += `<span>${i + 1}</span>`;
+
+    // 结尾总结句
+    let summaryLine = '';
+    if (r.change < 0) summaryLine = `这一年，你轻了 ${formatWeight(Math.abs(r.change))} ${ul}`;
+    else if (r.change > 0) summaryLine = `这一年，你重了 ${formatWeight(r.change)} ${ul}`;
+    else summaryLine = '这一年，你的体重稳如磐石';
+
+    let bmiRow = '';
     if (r.bmiStart !== null) {
-        extra = `<div class="rs-x rs-d3 rs-sub">BMI 从 <b style="color:#fff">${r.bmiStart.toFixed(1)}</b> 变化到 <b style="color:#fff">${r.bmiEnd.toFixed(1)}</b></div>`;
+        bmiRow = `<div class="rs-row"><span class="k">BMI 变化</span><span class="v">${r.bmiStart.toFixed(1)} → ${r.bmiEnd.toFixed(1)}</span></div>`;
     }
 
     const slides = [
         `<section class="report-slide rs1">
             <div class="rs-x rs-d1">
+                <div class="rs-cover-badge">WeightTrack 年度报告</div>
+                <div class="rs-cover-year">${r.year}</div>
+                <div class="rs-cover-desc">这一年，你记录了 <b>${r.count}</b> 条体重<br>覆盖 <b>${r.recordDays}</b> 天</div>
+                <div class="rs-cover-range">${coverRange}</div>
                 ${pills}
-                <div class="rs-kicker">WeightTrack · Annual</div>
-                <div class="rs-bignum" style="font-size:74px;letter-spacing:-2px">${r.year}</div>
-                <div class="rs-sub">这一年，你记录了 ${r.count} 条体重<br>覆盖 ${r.recordDays} 天</div>
             </div>
             <div class="rs-hint">上滑继续</div>
         </section>`,
         `<section class="report-slide rs2">
             <div class="rs-x rs-d1 rs-kicker">全年体重变化</div>
             <div class="rs-x rs-d2 rs-bignum" style="color:${changeColor}">${sign}${formatWeight(Math.abs(r.change))}<span class="u">${ul}</span></div>
-            <div class="rs-x rs-d3 rs-sub">从 ${formatWeight(r.start)} ${ul} 到 ${formatWeight(r.end)} ${ul}</div>
+            <div class="rs-x rs-d3"><span class="rs-pill" style="background:${pillBg};color:${changeColor}">${flat ? '全年持平' : (up ? '↑ 全年增重' : '↓ 全年减重')} ${formatWeight(Math.abs(r.change))} ${ul}</span></div>
+            <div class="rs-x rs-d4 rs-sub">从 <b>${formatWeight(r.start)} ${ul}</b> 到 <b>${formatWeight(r.end)} ${ul}</b></div>
         </section>`,
         `<section class="report-slide rs3">
-            <div class="rs-x rs-d1 rs-label">这一年的起点与终点</div>
-            <div class="rs-x rs-d2 rs-play-pause">
-                <div class="rs-pp-item"><div class="k">开始</div><div class="v">${formatWeight(r.start)}<span class="u">${ul}</span></div></div>
-                <div class="rs-pp-line"></div>
-                <div class="rs-pp-item"><div class="k">结束</div><div class="v">${formatWeight(r.end)}<span class="u">${ul}</span></div></div>
-                <div class="rs-pp-line"></div>
-                <div class="rs-pp-item"><div class="k">平均</div><div class="v">${formatWeight(r.avg)}<span class="u">${ul}</span></div></div>
+            <div class="rs-x rs-d1 rs-kicker">起点 · 终点 · 平均</div>
+            <div class="rs-x rs-d2 rs-stats">
+                <div class="rs-stat"><div class="k">开始</div><div class="v">${formatWeight(r.start)}<span class="u">${ul}</span></div></div>
+                <div class="rs-stat"><div class="k">结束</div><div class="v">${formatWeight(r.end)}<span class="u">${ul}</span></div></div>
+                <div class="rs-stat"><div class="k">平均</div><div class="v">${formatWeight(r.avg)}<span class="u">${ul}</span></div></div>
             </div>
-            <div class="rs-x rs-d3 rs-sub">最高 ${formatWeight(r.maxW)} ${ul} · 最低 ${formatWeight(r.minW)} ${ul}</div>
+            <div class="rs-x rs-d3" style="margin-top:30px">
+                <div class="rs-range">
+                    <div class="rs-range-fill" style="left:${segLeft.toFixed(1)}%;width:${segWidth.toFixed(1)}%"></div>
+                    <div class="rs-range-dot" style="left:${ps.toFixed(1)}%"></div>
+                    <div class="rs-range-dot" style="left:${pe.toFixed(1)}%"></div>
+                </div>
+                <div class="rs-range-cap"><span>最低 ${formatWeight(r.minW)}</span><span>最高 ${formatWeight(r.maxW)}</span></div>
+            </div>
+            <div class="rs-x rs-d4 rs-sub">全年波动 ${formatWeight(r.maxW - r.minW)} ${ul}</div>
         </section>`,
         `<section class="report-slide rs4">
             <div class="rs-x rs-d1 rs-kicker">月度趋势 · 每月平均</div>
-            <div class="rs-x rs-d2 rs-bars">${bars}</div>
+            <div class="rs-x rs-d2 rs-bars">${bars}<div class="rs-avgline" style="bottom:${avgLinePct}%"><span>全年平均 ${formatWeight(r.avg)}</span></div></div>
             <div class="rs-x rs-d3 rs-bar-labels">${barLabels}</div>
         </section>`,
         `<section class="report-slide rs5">
             <div class="rs-x rs-d1 rs-kicker">坚持记录</div>
-            <div class="rs-x rs-d2 rs-play-pause">
-                <div class="rs-pp-item"><div class="k">记录天数</div><div class="v">${r.recordDays}<span class="u">天</span></div></div>
-                <div class="rs-pp-line"></div>
-                <div class="rs-pp-item"><div class="k">最长连续</div><div class="v">${r.longest}<span class="u">天</span></div></div>
-                <div class="rs-pp-line"></div>
-                <div class="rs-pp-item"><div class="k">记录次数</div><div class="v">${r.count}<span class="u">条</span></div></div>
+            <div class="rs-x rs-d2 rs-bignum">${r.recordDays}<span class="u">天</span></div>
+            <div class="rs-x rs-d3 rs-stats">
+                <div class="rs-stat"><div class="k">最长连续</div><div class="v">${r.longest}<span class="u">天</span></div></div>
+                <div class="rs-stat"><div class="k">记录次数</div><div class="v">${r.count}<span class="u">条</span></div></div>
             </div>
             <div class="rs-x rs-d3 rs-heat">${heat}</div>
+            <div class="rs-x rs-d4 rs-heat-nums">${heatNums}</div>
         </section>`,
         `<section class="report-slide rs6">
             <div class="rs-x rs-d1 rs-kicker">${r.year} · 年度回顾</div>
-            <div class="rs-x rs-d2 rs-bignum" style="font-size:56px;letter-spacing:-2px">${sign}${formatWeight(Math.abs(r.change))}<span class="u">${ul}</span></div>
-            <div class="rs-x rs-d3 rs-sub">记录 ${r.count} 条 · ${r.recordDays} 天 · 最长连续 ${r.longest} 天</div>
-            ${extra}
-            <div class="rs-x rs-d4 rs-final-actions">
+            <div class="rs-x rs-d2 rs-bignum" style="color:${changeColor};font-size:clamp(52px,15vw,72px)">${sign}${formatWeight(Math.abs(r.change))}<span class="u">${ul}</span></div>
+            <div class="rs-x rs-d3 rs-headline">${summaryLine}</div>
+            <div class="rs-x rs-d3 rs-card">
+                <div class="rs-row"><span class="k">记录次数</span><span class="v">${r.count} 条</span></div>
+                <div class="rs-row"><span class="k">记录天数</span><span class="v">${r.recordDays} 天</span></div>
+                <div class="rs-row"><span class="k">最长连续</span><span class="v">${r.longest} 天</span></div>
+                ${bmiRow}
+            </div>
+            <div class="rs-x rs-d4 rs-actions">
                 <button class="rs-btn-share" onclick="exportReportImage()">生成分享图</button>
                 <button class="rs-btn-ghost" onclick="closeReport()">关闭</button>
             </div>
         </section>`
     ];
 
+    const indexed = slides.map((html, i) =>
+        html.replace('</section>', `<div class="rs-index">0${i + 1} / 0${slides.length}</div></section>`)
+    );
     const slidesEl = document.getElementById('report-slides');
-    slidesEl.innerHTML = slides.join('');
+    slidesEl.innerHTML = indexed.join('');
 
     const dotsEl = document.getElementById('report-dots');
     dotsEl.innerHTML = slides.map((_, i) => `<span class="report-dot ${i === 0 ? 'active' : ''}"></span>`).join('');
 
-    const story = document.getElementById('report-story');
-    const slideNodes = slidesEl.querySelectorAll('.report-slide');
-    if (reportObserver) reportObserver.disconnect();
-    reportObserver = new IntersectionObserver((entries) => {
-        entries.forEach(en => {
-            if (en.isIntersecting) {
-                en.target.classList.add('in');
-                const idx = [...slideNodes].indexOf(en.target);
-                [...dotsEl.children].forEach((d, i) => d.classList.toggle('active', i === idx));
-            }
-        });
-    }, { root: story, threshold: 0.55 });
-    slideNodes.forEach(n => reportObserver.observe(n));
-    // 首屏直接进入动画
-    if (slideNodes[0]) slideNodes[0].classList.add('in');
+    updateReportActive();
 }
 
 function changeReportYear(y) {
@@ -697,6 +761,7 @@ function changeReportYear(y) {
     renderReport();
     const story = document.getElementById('report-story');
     if (story) story.scrollTop = 0;
+    updateReportActive();
 }
 
 function roundRect(ctx, x, y, w, h, r) {
